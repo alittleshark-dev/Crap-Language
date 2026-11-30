@@ -12,25 +12,6 @@ import lexer
 import parser
 
 code = '''
-> 1 + a * 3;
-> (1 + 2) * 3;
-a 24;
-b 2 4 3;
-str "hello";
-> a;
--1 * 2 + 3;
-a 24;
-a < str;
-< "Hello!";
-a < "请输入";
-a;
-< "hello";
-1+2*i+1;
-1 ?> 10;
-a ?= 10;
-19 ?< b;
-a b ?> 2;
-b 12 ?< b;
 '''
 
 error_code = """
@@ -38,9 +19,13 @@ error_code = """
 """
 
 debug_code = """
+12 ?> 4
+> "是的";
 :
-a ?= 1 > "相等"; : > "不相等";;
-:;
+> "不是";
+> "不是";
+> "不是";
+;
 """
 
 text_code = debug_code

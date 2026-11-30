@@ -2,7 +2,7 @@
 
 # ==================================================
 #                File: ./parser.py
-#        Copyright © alittleshark-dev 2026
+#        Copyright © 2026 alittleshark-dev 
 #              docs: ./docs/parser.md
 #               Licensed under the
 #                   MIT License
@@ -95,9 +95,9 @@ class Parser:
         true_branch_list = []   # 真分支语句
         false_branch_list = []  # 假分支语句
         true_branch = True      # 当前是否在真分支
-        in_loop = False         # 是不是在循环内
-        loop_branch = []        # 循环分支
-        debug = True           # 调试日志开关
+        in_loop = False         # 是不是在循环或者函数内内
+        loop_branch = []        # 函数和循环的分支内容
+        debug = True            # 调试日志开关
 
         for i, token in enumerate(self.token_code):
             if debug:
@@ -118,8 +118,8 @@ class Parser:
                     f"      false_branch_list: {Color.GRAY}{false_branch_list!r}{Color.RESET}\n"
                     f"      true_branch: {true_branch}\n"
                     f"\n"
-                    f"   --- loop [inloop? {Color.BOLD}{in_loop}{Color.RESET}]\n"
-                    f"      Loop Stack: {Color.GRAY}{loop_branch}{Color.RESET}\n"
+                    f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
+                    f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
                     f"\n"
                     f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
                     f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"
@@ -180,14 +180,16 @@ class Parser:
                     continue
 
                 # 栈顶是还没赋值的变量，字符串就是它的值
-                if (type(self.aststack[-1]) is Identifier
+                if (len(self.aststack) != 0
+                    and type(self.aststack[-1]) is Identifier
                     and not self.aststack[-1].packaged
                     and self.aststack[-1].var == None):
                     self.aststack[-1].var = String(data)
                     continue
 
                 # 栈顶是 input，字符串是它的提示内容
-                if (type(self.aststack[-1]) is Input
+                if (len(self.aststack) != 0
+                        and type(self.aststack[-1]) is Input
                         and self.aststack[-1].data == None
                         and not self.aststack[-1].packaged
                         and not is_IF):
@@ -195,7 +197,8 @@ class Parser:
                     continue
 
                 # 栈顶是 output，字符串是它的输出内容
-                if (type(self.aststack[-1]) is Output
+                if (len(self.aststack) != 0
+                        and type(self.aststack[-1]) is Output
                         and self.aststack[-1].data == None
                         and not self.aststack[-1].packaged):
                     self.aststack[-1].data = String(data)
@@ -323,14 +326,6 @@ class Parser:
                 self.aststack.append(Condition(condition=self.aststack.pop(), left=true_branch_list.copy()))
                 true_branch_list.clear()
                 true_branch = False
-                continue
-
-            if in_loop == True and len(self.aststack) != 0 and self.aststack[-1].packaged == True:
-                loop_branch.append(self.aststack.pop())
-
-            # 循环
-            if token_type == "TOKEN_COLON" and in_loop == False:
-                in_loop = True
                 continue
 
             # ==========================
@@ -523,17 +518,32 @@ class Parser:
                         self.aststack[-1].var = temp_node
                         self.aststack[-1].packaged = True
 
+                    # 变量名后面跟着 input，合并成赋值
+                    if (len(self.aststack) != 0
+                        and self.aststack[-1].packaged == False
+                        and type(self.aststack[-1]) is Output
+                        and self.aststack[-1].data != None):
+                        self.aststack[-1].packaged = True
+
+                    # 变量名后面跟着 output，合并成赋值
+                    if (len(self.aststack) != 0
+                        and self.aststack[-1].packaged == False
+                        and type(self.aststack[-1]) is Input
+                        and self.aststack[-1].data != None
+                        and self.aststack[-1].var != None):
+                        self.aststack[-1].packaged = True
+
                     # 收集条件分支的语句
                     if (len(self.aststack) > 1
-                       and type(self.aststack[-2]) in (Eq, Lt, Gt, Condition)
-                       and self.aststack[-2].packaged == False):
+                       and (type(self.aststack[-2]) in (Eq, Lt, Gt, Condition))
+                       and (self.aststack[-2].packaged == False and self.aststack[-1].packaged == True)):
                             if true_branch:
                                 true_branch_list.append(self.aststack.pop())
                             else:
                                 false_branch_list.append(self.aststack.pop())
 
                     # 把 else 分支挂到 Condition 的右子节点上
-                    if (len(self.aststack) > 0
+                    elif (len(self.aststack) > 0
                         and type(self.aststack[-1]) is Condition
                         and self.aststack[-1].right == None
                         and len(false_branch_list) > 0):
@@ -570,8 +580,8 @@ class Parser:
                     f"      false_branch_list: {Color.GRAY}{false_branch_list!r}{Color.RESET}\n"
                     f"      true_branch: {true_branch}\n"
                     f"\n"
-                    f"   --- loop [inloop? {Color.BOLD}{in_loop}{Color.RESET}]\n"
-                    f"      Loop Stack: {Color.GRAY}{loop_branch}{Color.RESET}\n"
+                    f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
+                    f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
                     f"\n"
                     f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
                     f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"

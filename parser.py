@@ -123,8 +123,15 @@ class Parser:
                     f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
                     f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
                     f"\n"
+                    f""
                     f"{Color.BLUE} === [ Index Stack [in_index_branch? {Color.BOLD}{in_index_branch}{Color.RESET}] ]\n"
                     f"   index_branch: {Color.GRAY}{index_branch!r}{Color.RESET}\n"
+                    f"\n"
+                    f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
+                    f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"
+                    f"   temp_number: {Color.GRAY}{temp_number!r}{Color.RESET}\n"
+                    f"   temp_masks: {Color.GRAY}{temp_masks!r}{Color.RESET}\n"
+                    f"   bracket_stack: {Color.GRAY}{bracket_stack!r}{Color.RESET}\n"
                     f"\n"
                     f"{Color.MAGENTA} === [ Variables ] ==============================================={Color.RESET}\n"
                     f"   vars_list: {Color.GRAY}{vars_list!r}{Color.RESET}\n"
@@ -156,12 +163,13 @@ class Parser:
                     and type(self.aststack[-1]) is Identifier
                     and self.aststack[-1].packaged == False
                     and len(self.token_code) > 2
+                    and len(temp_masks) == 0
                     and self.token_code[i+1][0] not in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV")):
                     vars_list.append(Number(data))
                     continue
                 
                 # 如果前后是算术运算符就到 temp_number里面去
-                if self.token_code[i+1][0] in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV", "TOKEN_END"):
+                if self.token_code[i+1][0] in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV", "TOKEN_END", "TOKEN_R_SQUARE"):
                     temp_number.append(Number(data))
                     continue
 
@@ -209,17 +217,11 @@ class Parser:
             # 索引语句(优先级比变量高)
             if (in_index_branch
                 and len(vars_list) != 0
-                and type(vars_list[-1]) in (Identifier, Number, UnaryOp)):
+                and type(vars_list[-1]) in (Identifier, Number, UnaryOp)
+                and len(temp_masks) == 0):
                 index_branch.append(vars_list.pop())
                 continue
-
-            if (in_index_branch
-                and len(self.aststack) != 0
-                and type(self.aststack[-1]) is BinOp
-                and self.aststack[-1].packaged == True):
-                index_branch.append(self.aststack.pop())
-                continue
-
+            
             if token_type == "TOKEN_L_SQUARE":
                 in_index_branch = True
                 continue
@@ -248,6 +250,7 @@ class Parser:
                 # 栈顶是未打包的变量名，这个标识符是列表字面量的元素
                 if (len(self.aststack) != 0
                     and type(self.aststack[-1]) is Identifier
+                    and len(temp_masks) == 0
                     and self.aststack[-1].packaged  == False
                     and self.aststack[-1].var == None
                     and self.token_code[i+1][0] not in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV")):
@@ -262,7 +265,7 @@ class Parser:
                     continue
 
                 # 如果前后是算术运算符就到 temp_number里面去
-                if self.token_code[i+1][0] in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV", "TOKEN_END"):
+                if self.token_code[i+1][0] in ("TOKEN_PLUS", "TOKEN_MINUS", "TOKEN_MUL", "TOKEN_DIV", "TOKEN_END", "TOKEN_R_SQUARE"):
                     temp_number.append(Identifier(data))
                     continue
 
@@ -506,12 +509,6 @@ class Parser:
                             self.aststack.append(temp_number.pop())
 
                 if running:
-                    if (in_index_branch
-                        and len(index_branch) == 1):
-                        in_index_branch = False
-                        value = self.aststack.pop()
-                        self.aststack.append(Index(value=value, index=index_branch.pop()))
-                    
                     # 列表字面量打包成 ListNode
                     if (len(vars_list) > 0
                         and type(self.aststack[-1]) is Identifier
@@ -523,14 +520,27 @@ class Parser:
                     if len(temp_number) == 1:
                         self.aststack.append(temp_number.pop())
                         self.aststack[-1].packaged = True
+                    
+                    if (len(self.aststack) > 1
+                        and type(self.aststack[-1]) is BinOp):
+                        self.aststack[-1].packaged = True
+
+                    
+                    if (in_index_branch
+                        and len(self.aststack) != 0
+                        and type(self.aststack[-1]) is BinOp
+                        and self.aststack[-1].packaged == True):
+                        index_branch.append(self.aststack.pop())
 
                     # 如果栈顶是BinOp,并且前面是Id
                     if (len(self.aststack) > 1
                         and type(self.aststack[-1]) is BinOp
                         and type(self.aststack[-2]) is Identifier
+                        and not(in_index_branch)
                         and self.aststack[-2].packaged == False):
                         temp_node = self.aststack.pop()
                         self.aststack[-1].var = temp_node
+                        self.aststack[-1].packaged = True
 
                     # 变量名后面跟着比较节点，合并成赋值
                     if (len(self.aststack) >= 2
@@ -589,6 +599,13 @@ class Parser:
                         and self.aststack[-1].value != None and self.aststack[-1].data != None):
                         self.aststack[-1].packaged = True
 
+                    if (in_index_branch
+                        and len(index_branch) == 1):
+                        in_index_branch = False
+                        value = self.aststack.pop()
+                        self.aststack.append(Index(value=value, index=index_branch.pop()))
+                    
+
                 # 行结束，清空行内缓存
                 vars_list = []
                 temp_number = []
@@ -613,8 +630,15 @@ class Parser:
                         f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
                         f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
                         f"\n"
+                        f""
                         f"{Color.BLUE} === [ Index Stack [in_index_branch? {Color.BOLD}{in_index_branch}{Color.RESET}] ]\n"
                         f"   index_branch: {Color.GRAY}{index_branch!r}{Color.RESET}\n"
+                        f"\n"
+                        f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
+                        f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"
+                        f"   temp_number: {Color.GRAY}{temp_number!r}{Color.RESET}\n"
+                        f"   temp_masks: {Color.GRAY}{temp_masks!r}{Color.RESET}\n"
+                        f"   bracket_stack: {Color.GRAY}{bracket_stack!r}{Color.RESET}\n"
                         f"\n"
                         f"{Color.MAGENTA} === [ Variables ] ==============================================={Color.RESET}\n"
                         f"   vars_list: {Color.GRAY}{vars_list!r}{Color.RESET}\n"
@@ -622,7 +646,6 @@ class Parser:
                         f"{Color.GREEN} === [ AST Generation ] ============================================{Color.RESET}\n"
                         f"   gen_aststack: {Color.GREEN}{self.aststack!r}{Color.RESET}\n"
                         f"{Color.RED} ====================================================================={Color.RESET}\n"
-                    
                 )
 
         return f" Debug: \n  numbers: {temp_number} \n  temp_masks: {temp_masks} \n aststack: {self.aststack}"

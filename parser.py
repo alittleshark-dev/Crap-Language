@@ -97,6 +97,8 @@ class Parser:
         true_branch = True      # 当前是否在真分支
         in_loop = False         # 是不是在循环或者函数内内
         loop_branch = []        # 函数和循环的分支内容
+        index_branch = []       # 索引的分支内容
+        in_index_branch = False      # 标记是否在索引分支内
         debug = True            # 调试日志开关
 
         for i, token in enumerate(self.token_code):
@@ -121,11 +123,8 @@ class Parser:
                     f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
                     f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
                     f"\n"
-                    f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
-                    f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"
-                    f"   temp_number: {Color.GRAY}{temp_number!r}{Color.RESET}\n"
-                    f"   temp_masks: {Color.GRAY}{temp_masks!r}{Color.RESET}\n"
-                    f"   bracket_stack: {Color.GRAY}{bracket_stack!r}{Color.RESET}\n"
+                    f"{Color.BLUE} === [ Index Stack [in_index_branch? {Color.BOLD}{in_index_branch}{Color.RESET}] ]\n"
+                    f"   index_branch: {Color.GRAY}{index_branch!r}{Color.RESET}\n"
                     f"\n"
                     f"{Color.MAGENTA} === [ Variables ] ==============================================={Color.RESET}\n"
                     f"   vars_list: {Color.GRAY}{vars_list!r}{Color.RESET}\n"
@@ -206,6 +205,25 @@ class Parser:
                 # 其他情况，当独立字符串入栈
                 else:
                     self.aststack.append(String(data))
+
+            # 索引语句(优先级比变量高)
+            if (in_index_branch
+                and len(vars_list) != 0
+                and type(vars_list[-1]) in (Identifier, Number, UnaryOp)):
+                index_branch.append(vars_list.pop())
+                continue
+
+            if (in_index_branch
+                and len(self.aststack) != 0
+                and type(self.aststack[-1]) is BinOp
+                and self.aststack[-1].packaged == True):
+                index_branch.append(self.aststack.pop())
+                continue
+
+            if token_type == "TOKEN_L_SQUARE":
+                in_index_branch = True
+                continue
+            
 
             # 标识符处理
             if token_type == "TOKEN_IDENTIFIER":
@@ -307,7 +325,7 @@ class Parser:
 
                     temp_number.append(op_node)
                 continue
-
+            
             # ==========================
             #  控制流程语句
             # ==========================
@@ -488,6 +506,12 @@ class Parser:
                             self.aststack.append(temp_number.pop())
 
                 if running:
+                    if (in_index_branch
+                        and len(index_branch) == 1):
+                        in_index_branch = False
+                        value = self.aststack.pop()
+                        self.aststack.append(Index(value=value, index=index_branch.pop()))
+                    
                     # 列表字面量打包成 ListNode
                     if (len(vars_list) > 0
                         and type(self.aststack[-1]) is Identifier
@@ -559,6 +583,12 @@ class Parser:
                         and len(true_branch_list) == 0 and len(false_branch_list) == 0):
                         self.aststack[-1].packaged = True
 
+                    if (len(self.aststack) != 0
+                        and self.aststack[-1].packaged == False
+                        and type(self.aststack[-1]) is Index
+                        and self.aststack[-1].value != None and self.aststack[-1].data != None):
+                        self.aststack[-1].packaged = True
+
                 # 行结束，清空行内缓存
                 vars_list = []
                 temp_number = []
@@ -569,32 +599,30 @@ class Parser:
                 packaged_color = Color.RED if packaged_str == "False" else Color.GREEN
 
                 logging.debug(
-                    f"{Color.RED} === [ Context ] ===================================================={Color.RESET}\n"
-                    f"   {Color.YELLOW}[ln {self.line}] [looped]{Color.RESET}\n"
-                    f"   now_token: {Color.BOLD}{Color.WHITE}{token!r}{Color.RESET}\n"
-                    f"   Packaged? {packaged_color}{packaged_str}{Color.RESET}\n"
-                    f"\n"
-                    f"{Color.CYAN} === [ Control Flow ] =============================================={Color.RESET}\n"
-                    f"   --- if [in if? {Color.BOLD}{is_IF}{Color.RESET}]\n"
-                    f"      true_branch_list: {Color.GRAY}{true_branch_list!r}{Color.RESET}\n"
-                    f"      false_branch_list: {Color.GRAY}{false_branch_list!r}{Color.RESET}\n"
-                    f"      true_branch: {true_branch}\n"
-                    f"\n"
-                    f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
-                    f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
-                    f"\n"
-                    f"{Color.BLUE} === [ Expression Stack ] ==========================================={Color.RESET}\n"
-                    f"   temp_minus: {Color.GRAY}{temp_minus!r}{Color.RESET}\n"
-                    f"   temp_number: {Color.GRAY}{temp_number!r}{Color.RESET}\n"
-                    f"   temp_masks: {Color.GRAY}{temp_masks!r}{Color.RESET}\n"
-                    f"   bracket_stack: {Color.GRAY}{bracket_stack!r}{Color.RESET}\n"
-                    f"\n"
-                    f"{Color.MAGENTA} === [ Variables ] ==============================================={Color.RESET}\n"
-                    f"   vars_list: {Color.GRAY}{vars_list!r}{Color.RESET}\n"
-                    f"\n"
-                    f"{Color.GREEN} === [ AST Generation ] ============================================{Color.RESET}\n"
-                    f"   gen_aststack: {Color.GREEN}{self.aststack!r}{Color.RESET}\n"
-                    f"{Color.RED} ====================================================================={Color.RESET}\n"
+                        f"{Color.RED} === [ Context ] ===================================================={Color.RESET}\n"
+                        f"   {Color.YELLOW}[ln {self.line}] [unloop]{Color.RESET}\n"
+                        f"   now_token: {Color.BOLD}{Color.WHITE}{token!r}{Color.RESET}\n"
+                        f"   Packaged? {packaged_color}{packaged_str}{Color.RESET}\n"
+                        f"\n"
+                        f"{Color.CYAN} === [ Control Flow ] =============================================={Color.RESET}\n"
+                        f"   --- if [in if? {Color.BOLD}{is_IF}{Color.RESET}]\n"
+                        f"      true_branch_list: {Color.GRAY}{true_branch_list!r}{Color.RESET}\n"
+                        f"      false_branch_list: {Color.GRAY}{false_branch_list!r}{Color.RESET}\n"
+                        f"      true_branch: {true_branch}\n"
+                        f"\n"
+                        f"   --- Loop [inblock? {Color.BOLD}{in_loop}{Color.RESET}]\n"
+                        f"      Loop Branch: {Color.GRAY}{loop_branch}{Color.RESET}\n"
+                        f"\n"
+                        f"{Color.BLUE} === [ Index Stack [in_index_branch? {Color.BOLD}{in_index_branch}{Color.RESET}] ]\n"
+                        f"   index_branch: {Color.GRAY}{index_branch!r}{Color.RESET}\n"
+                        f"\n"
+                        f"{Color.MAGENTA} === [ Variables ] ==============================================={Color.RESET}\n"
+                        f"   vars_list: {Color.GRAY}{vars_list!r}{Color.RESET}\n"
+                        f"\n"
+                        f"{Color.GREEN} === [ AST Generation ] ============================================{Color.RESET}\n"
+                        f"   gen_aststack: {Color.GREEN}{self.aststack!r}{Color.RESET}\n"
+                        f"{Color.RED} ====================================================================={Color.RESET}\n"
+                    
                 )
 
         return f" Debug: \n  numbers: {temp_number} \n  temp_masks: {temp_masks} \n aststack: {self.aststack}"

@@ -237,6 +237,34 @@ class Function(Statement):
     def __repr__(self):
         return f"Function(body={self.data!r})"
 
+class Index(Statement):
+    """
+    索引
+    """
+    def __init__(self, index=None, value=None):
+        """索引
+        index: 索引值
+        value: 索引对应的值
+        """
+        super().__init__(data=index)
+        self.value = value
+
+    def __repr__(self):
+        return f"Index(index={self.data!r} value={self.value!r})"
+
+class Return(Statement):
+    """
+    返回语句
+    """
+    def __init__(self, value=None):
+        """返回语句
+        value: 返回的值
+        """
+        super().__init__(data=value)
+
+    def __repr__(self):
+        return f"Return(value={self.data!r})"
+
 """
 输入输出 / Input and Output
 """

@@ -332,7 +332,7 @@ class Parser:
             # ==========================
             #  控制流程语句
             # ==========================
-            
+
             # IF 触发符 ?
             if token_type == "TOKEN_IF":
                 is_IF = True
@@ -348,6 +348,27 @@ class Parser:
                 true_branch_list.clear()
                 true_branch = False
                 continue
+            
+            # 循环
+            if (token_type == "TOKEN_COLON"
+                and len(true_branch_list) == 0
+                and len(false_branch_list) == 0):
+                in_loop = True
+                loop_branch.append([])
+                continue
+
+            # 直接掠走
+            if (in_loop == True
+                and len(self.aststack) != 0
+                and self.aststack[-1].packaged == True):
+                loop_branch[-1].append(self.aststack.pop())
+
+            # Loop打包
+            if (in_loop == True
+                and self.token_code[i+1][0] == "TOKEN_END"):
+                in_loop == False
+                self.aststack.append(Loop(loop_branch.pop()))
+            
 
             # ==========================
             #  输入输出

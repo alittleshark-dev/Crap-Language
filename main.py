@@ -19,9 +19,9 @@ error_code = """
 """
 
 debug_code = """
-a[1+3];
-a[c];
-a[1];
+:
+> "?";
+:;
 """
 
 text_code = debug_code

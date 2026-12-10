@@ -351,24 +351,25 @@ class Parser:
             
             # 循环
             if (token_type == "TOKEN_COLON"
+                and self.token_code[i+1][0] != "TOKEN_END"
                 and len(true_branch_list) == 0
                 and len(false_branch_list) == 0):
                 in_loop = True
                 loop_branch.append([])
-                continue
 
             # 直接掠走
             if (in_loop == True
+                and len(loop_branch) != 0
                 and len(self.aststack) != 0
                 and self.aststack[-1].packaged == True):
                 loop_branch[-1].append(self.aststack.pop())
 
             # Loop打包
-            if (in_loop == True
-                and self.token_code[i+1][0] == "TOKEN_END"):
+            if token_type == "TOKEN_COLON" and self.token_code[i+1][0] == "TOKEN_END":
                 in_loop == False
                 self.aststack.append(Loop(loop_branch.pop()))
-            
+                self.aststack[-1].packaged = True
+                continue
 
             # ==========================
             #  输入输出

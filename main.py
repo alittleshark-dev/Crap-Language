@@ -20,7 +20,10 @@ error_code = """
 
 debug_code = """
 :
+> "Wow!";
+:
 > "?";
+:;
 :;
 """
 

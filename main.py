@@ -19,12 +19,12 @@ error_code = """
 """
 
 debug_code = """
+a 23;
+12 ?> 10
+> "是的";
 :
-> "Wow!";
-:
-> "?";
-:;
-:;
+> "不是";
+;
 """
 
 text_code = debug_code

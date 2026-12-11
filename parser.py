@@ -351,6 +351,7 @@ class Parser:
             
             # 循环
             if (token_type == "TOKEN_COLON"
+                and true_branch == False
                 and self.token_code[i+1][0] != "TOKEN_END"
                 and len(true_branch_list) == 0
                 and len(false_branch_list) == 0):
@@ -365,7 +366,7 @@ class Parser:
                 loop_branch[-1].append(self.aststack.pop())
 
             # Loop打包
-            if token_type == "TOKEN_COLON" and self.token_code[i+1][0] == "TOKEN_END":
+            if in_loop == True and token_type == "TOKEN_COLON" and self.token_code[i+1][0] == "TOKEN_END":
                 in_loop == False
                 self.aststack.append(Loop(loop_branch.pop()))
                 self.aststack[-1].packaged = True
@@ -391,7 +392,9 @@ class Parser:
                         and type(vars_list[-1]) is Identifier):
                         temp_node = vars_list.pop()
 
-                    elif (len(self.aststack) != 0 and type(self.aststack[-1]) in (String, Identifier, Number)):
+                    elif (len(self.aststack) != 0
+                          and type(self.aststack[-1]) in (String, Identifier, Number)
+                          and self.aststack[-1].packaged == False):
                         temp_node = self.aststack.pop()
 
                     elif len(temp_number) == 1:
@@ -430,7 +433,9 @@ class Parser:
                             and type(vars_list[-1]) in (Identifier, Number)):
                             temp_node = vars_list.pop()
 
-                        elif (len(self.aststack) != 0 and type(self.aststack[-1]) in (String, Identifier, Number)):
+                        elif (len(self.aststack) != 0
+                              and type(self.aststack[-1]) in (String, Identifier, Number)
+                              and self.aststack[-1].packaged == False):
                             temp_node = self.aststack.pop()
 
                         elif len(temp_number) != 0:
@@ -626,6 +631,7 @@ class Parser:
                         in_index_branch = False
                         value = self.aststack.pop()
                         self.aststack.append(Index(value=value, index=index_branch.pop()))
+                        self.aststack[-1].packaged = True
                     
 
                 # 行结束，清空行内缓存

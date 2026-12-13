@@ -19,6 +19,7 @@ error_code = """
 """
 
 debug_code = """
+> "Hello World";
 a 23;
 12 ?> 10
 > "是的";

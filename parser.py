@@ -338,12 +338,16 @@ class Parser:
                 is_IF = True
                 continue
 
-            # 冒号，真分支结束，把条件节点和真分支组装成 Condition
+            """ 冒号，真分支结束，把条件节点和真分支组装成 Condition
+            # ast栈里最后一个条件节点（Eq/Gt/Lt）还没打包，真分支语句也收集完了，
+            # 就把两者组装成 Condition 压回 aststack。
+            """
             if (token_type == "TOKEN_COLON"
                 and len(true_branch_list) >= 1
                 and len(self.aststack) > 0
                 and type(self.aststack[-1]) in (Eq, Gt, Lt)
                 and self.aststack[-1].packaged == False):
+                
                 self.aststack.append(Condition(condition=self.aststack.pop(), left=true_branch_list.copy()))
                 true_branch_list.clear()
                 true_branch = False
@@ -613,6 +617,7 @@ class Parser:
                         true_branch = True
 
                     # 比较节点或条件节点收尾打包
+                    # 当ast栈最后一个节点为比较时, 且构建完毕时 进行打包
                     if (len(self.aststack) != 0
                         and self.aststack[-1].packaged == False
                         and type(self.aststack[-1]) in (Eq, Lt, Gt, Condition)

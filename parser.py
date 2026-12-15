@@ -99,7 +99,7 @@ class Parser:
         loop_branch = []        # 函数和循环的分支内容
         index_branch = []       # 索引的分支内容
         in_index_branch = False      # 标记是否在索引分支内
-        debug = True            # 调试日志开关
+        debug = False            # 调试日志开关
 
         for i, token in enumerate(self.token_code):
             if debug:
@@ -375,6 +375,9 @@ class Parser:
                 self.aststack.append(Loop(loop_branch.pop()))
                 self.aststack[-1].packaged = True
                 continue
+            # 跳出循环语句
+            if token_type == "TOKEN_BREAK":
+                self.aststack.append(Break())
 
             # ==========================
             #  输入输出
@@ -540,6 +543,10 @@ class Parser:
                             self.aststack.append(temp_number.pop())
 
                 if running:
+                    # 打包跳出语句
+                    if (len(self.aststack) != 0
+                        and type(self.aststack[-1]) is Break):
+                        self.aststack[-1].packpaged = True
                     # 列表字面量打包成 ListNode
                     if (len(vars_list) > 0
                         and type(self.aststack[-1]) is Identifier

@@ -11,9 +11,6 @@
 import lexer
 import parser
 
-code = '''
-'''
-
 error_code = """
 > 1 * 2 * 4*;
 """

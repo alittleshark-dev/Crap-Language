@@ -1,15 +1,28 @@
 <!-- markdownlint-disable MD033 -->
 <h1 align="center">Crap++</h1>
 
-> 欢迎来到面向屎山编程!
+<p align="center">
+  A programming language where syntax relies entirely on symbols for semantics.
+</p>
+
+> Crap++ 是一门以符号承载语义的编程语言。  
+> 它抛弃了传统语言里那些冗杂的关键字，试图让符号本身直接成为语义。
 >
-> 我不推荐你把他写到简历里面，因为这显得不太专业
+> 它极简，但不温柔。  
+> 比如 `::;` 就是一个死循环，你必须手动退出。  
+> 所以把它放进普通项目里，基本等于灾难。
+>
+> 我不打算推广它。  
+> 这只是我自己的成人礼。
+>
+> 如果你也好奇这种语法，欢迎加入面向屎山编程。
 
 ---
 
 ## 项目状态
 
 > 赶工中....
+>
 > ~实则快烂尾了~
 
 ## 语法
@@ -39,7 +52,7 @@
 - [-] 语法分析器 (Parser)
 - [ ] 代码生成器 (Code Generator)
 
-## 🤔 怎么用?
+## 怎么用?
 
 ```bash
 git clone https://github.com/alittleshark-dev/Crap-Language.git

@@ -5,7 +5,7 @@
   A programming language where syntax relies entirely on symbols for semantics.
 </p>
 
-Crap++ 是一门以符号承载语义的编程语言
+# Crap++ 是一门以符号承载语义的编程语言
 
 > 即用符号表达语义
 >
@@ -20,15 +20,22 @@ Crap++ 是一门以符号承载语义的编程语言
 因此我不打算推广它
 
 > 这只是独属于我自己的成人礼罢了
+>
 > 如果你也好奇这种语法，那么欢迎加入面向屎山编程
 
-## 项目状态
+# 项目状态
 
 > 赶工中....
 >
 > ~实则快烂尾了~
 
-## 语法
+# 架构
+
+Crap++ 采用自研 IR 与 AOT 编译的设计。
+
+源码 → 词法分析(lexer.py) → 语法分析(parser.py/AST语法树 ast_nodes.py) → AST → 语义分析 -> IR → AOT编译器 -> 目标代码
+
+# 语法
 
 | 语句 | 说明 | 示例 |
 | :--- | :---: | :--- |
@@ -48,13 +55,18 @@ Crap++ 是一门以符号承载语义的编程语言
 | `<函数名> [<参数1>, <参数2> ... <参数n>]: <函数体> !<返回值>;:` | 函数(Function) | `add a b : !a + b; :` |
 | `<函数名> [<参数1>, <参数2> ... <参数n>];` | 函数调用(Function Call) | `> add 1 1;` |
 
-## 进度
+# 进度和计划
 
 - [x] 词法分析器 (Lexer)
-- [~] 语法分析器 (Parser)
-- [ ] 代码生成器 (Code Generator)
+- [ ] 语法分析器 (Parser)
+- [ ] 语义分析器 (Semantic Analyzer)
+- [ ] IR 生成器 (IR Generator)
+- [ ] AOT 代码生成器 (Code Generator)
+- [ ] 第一个版本发布
 
-## 怎么用?
+# 怎么用?
+
+因为还处在开发阶段暂不发布版本
 
 ```bash
 git clone https://github.com/alittleshark-dev/Crap-Language.git
